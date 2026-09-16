@@ -123,7 +123,7 @@ export default function BeforeAfterGallery() {
               
               {/* After Image (Background Layer) */}
               <img
-                src={activeCase.afterImg}
+                src={`${process.env.NEXT_PUBLIC_BASE_PATH || ''}${activeCase.afterImg}`}
                 alt={`${activeCase.title} - بعد العلاج`}
                 className="absolute inset-0 w-full h-full object-cover pointer-events-none"
               />
@@ -142,7 +142,7 @@ export default function BeforeAfterGallery() {
                 style={{ clipPath: `polygon(0 0, ${sliderPos}% 0, ${sliderPos}% 100%, 0 100%)` }}
               >
                 <img
-                  src={activeCase.beforeImg}
+                  src={`${process.env.NEXT_PUBLIC_BASE_PATH || ''}${activeCase.beforeImg}`}
                   alt={`${activeCase.title} - قبل العلاج`}
                   className="absolute inset-0 w-full h-full object-cover"
                 />

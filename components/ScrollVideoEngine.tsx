@@ -91,7 +91,7 @@ export interface ScrollVideoEngineProps {
 
 export default function ScrollVideoEngine({
   totalFrames = 593,
-  framePathBuilder = (idx) => `/frames_webp/frame_${String(idx).padStart(4, '0')}.webp`,
+  framePathBuilder = (idx) => `${process.env.NEXT_PUBLIC_BASE_PATH || ''}/frames_webp/frame_${String(idx).padStart(4, '0')}.webp`,
   scrollDurationVh = 650,
   initialBurstCount = 35,
   batchChunkSize = 25,
