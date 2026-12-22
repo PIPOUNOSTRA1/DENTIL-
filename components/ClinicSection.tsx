@@ -119,13 +119,13 @@ export default function ClinicSection() {
   ];
 
   return (
-    <section id="clinic-section" className="relative w-full bg-[#05070a] text-white py-24 px-6 md:px-16 overflow-hidden">
+    <section id="clinic-section" className="relative w-full bg-[#05070a] text-white py-14 sm:py-20 md:py-24 px-4 sm:px-6 md:px-16 overflow-hidden">
       {/* Background Ambient Glows */}
       <div className="absolute top-0 right-1/4 w-96 h-96 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none" />
       <div className="absolute top-1/3 left-1/4 w-96 h-96 bg-blue-600/10 rounded-full blur-3xl pointer-events-none" />
       <div className="absolute top-2/3 right-1/3 w-96 h-96 bg-teal-500/10 rounded-full blur-3xl pointer-events-none" />
 
-      <div className="max-w-7xl mx-auto space-y-32">
+      <div className="max-w-7xl mx-auto space-y-20 sm:space-y-28 md:space-y-32">
         
         {/* 01: THE CLINIC (عن العيادة في ممرات صالح نزار - باتنة) */}
         <div className="pt-6">
@@ -134,7 +134,7 @@ export default function ClinicSection() {
               <Building2 className="w-3.5 h-3.5" />
               الجزائر • باتنة • ممرات صالح نزار
             </div>
-            <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-white font-['Alexandria'] leading-tight mb-6">
+            <h2 className="text-2xl sm:text-4xl md:text-5xl font-extrabold text-white font-['Alexandria'] leading-tight mb-4 sm:mb-6">
               عيادة دينتيل: راحة فندقية، تعقيم ألماني، <span className="text-gradient-cyan">وعناية من القلب</span>
             </h2>
             <div className="bg-cyan-950/30 border border-cyan-500/30 px-6 py-3 rounded-2xl max-w-xl mb-6 shadow-lg">
@@ -297,7 +297,7 @@ export default function ClinicSection() {
         </div>
 
         {/* 05: ALGERIAN DARJA FAQS (الأسئلة الشائعة التي تهم المريض) */}
-        <div id="faq-section" className="glass-panel p-8 md:p-14 rounded-3xl border border-white/10 relative overflow-hidden">
+        <div id="faq-section" className="glass-panel p-5 sm:p-8 md:p-14 rounded-2xl sm:rounded-3xl border border-white/10 relative overflow-hidden">
           <div className="max-w-3xl mb-12">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full glass-badge text-xs font-semibold mb-3 text-cyan-400">
               <HelpCircle className="w-3.5 h-3.5" />
@@ -327,7 +327,7 @@ export default function ClinicSection() {
         </div>
 
         {/* 06: BOOK APPOINTMENT & WORKING HOURS (حجز موعد ومواعيد العمل في باتنة) */}
-        <div id="booking-section" className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch glass-panel p-8 md:p-12 rounded-3xl border border-white/10">
+        <div id="booking-section" className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-stretch glass-panel p-5 sm:p-8 md:p-12 rounded-2xl sm:rounded-3xl border border-white/10">
           
           {/* Info & Working Hours */}
           <div className="lg:col-span-6 flex flex-col justify-between space-y-8">
@@ -392,7 +392,7 @@ export default function ClinicSection() {
           </div>
 
           {/* Booking Form */}
-          <div className="lg:col-span-6 bg-slate-950/90 border border-white/10 rounded-2xl p-6 md:p-8 flex flex-col justify-center shadow-2xl">
+          <div className="lg:col-span-6 bg-slate-950/90 border border-white/10 rounded-2xl p-5 sm:p-6 md:p-8 flex flex-col justify-center shadow-2xl">
             <h4 className="text-xl font-bold text-white mb-2 font-['Alexandria']">
               استمارة حجز موعد استشارة
             </h4>
@@ -491,7 +491,7 @@ export default function ClinicSection() {
         </div>
 
         {/* Footer */}
-        <div className="pt-12 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-6 text-xs text-slate-400">
+        <div className="pt-8 sm:pt-12 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4 sm:gap-6 text-xs text-slate-400 text-center sm:text-right">
           <div className="flex items-center gap-2">
             <Sparkles className="w-4 h-4 text-cyan-400" />
             <span>عيادة دينتيل لطب وجراحة وتجميل الأسنان — الجزائر، باتنة (ممرات صالح نزار)</span>

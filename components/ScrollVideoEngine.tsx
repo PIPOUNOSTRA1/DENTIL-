@@ -93,8 +93,8 @@ export default function ScrollVideoEngine({
   totalFrames = 593,
   framePathBuilder = (idx) => `${process.env.NEXT_PUBLIC_BASE_PATH || ''}/frames_webp/frame_${String(idx).padStart(4, '0')}.webp`,
   scrollDurationVh = 650,
-  initialBurstCount = 35,
-  batchChunkSize = 25,
+  initialBurstCount = 8,
+  batchChunkSize = 4,
   overlays = DETAILED_ARABIC_OVERLAYS,
   onComplete
 }: ScrollVideoEngineProps) {
@@ -165,32 +165,26 @@ export default function ScrollVideoEngine({
     lastDrawnImageRef.current = img;
   }, []);
 
-  // Single Frame Loader
-  const loadSingleFrame = useCallback((index: number): Promise<HTMLImageElement> => {
-    if (index < 1 || index > totalFrames) return Promise.reject();
+  // Single Frame Loader (handles errors gracefully without unhandled rejections)
+  const loadSingleFrame = useCallback((index: number): Promise<HTMLImageElement | null> => {
+    if (index < 1 || index > totalFrames) return Promise.resolve(null);
     if (imageCache.current.has(index)) {
       return Promise.resolve(imageCache.current.get(index)!);
     }
     if (loadingQueue.current.has(index)) {
-      return new Promise((resolve) => {
-        const check = setInterval(() => {
-          if (imageCache.current.has(index)) {
-            clearInterval(check);
-            resolve(imageCache.current.get(index)!);
-          }
-        }, 20);
-      });
+      return Promise.resolve(null);
     }
 
     loadingQueue.current.add(index);
-    return new Promise((resolve, reject) => {
+    return new Promise((resolve) => {
       const img = new Image();
+      img.decoding = 'async';
       img.src = framePathBuilder(index);
       img.onload = () => {
         imageCache.current.set(index, img);
         loadingQueue.current.delete(index);
         setLoadedCount(prev => prev + 1);
-        if (index === 1 && !lastDrawnImageRef.current) {
+        if (!lastDrawnImageRef.current) {
           drawFrame(img);
           setIsInitialReady(true);
         }
@@ -198,49 +192,53 @@ export default function ScrollVideoEngine({
       };
       img.onerror = () => {
         loadingQueue.current.delete(index);
-        reject();
+        resolve(null);
       };
     });
   }, [totalFrames, framePathBuilder, drawFrame]);
 
-  // Proximity Loader
-  const loadProximityFrames = useCallback((centerFrame: number, radius = 35) => {
+  // Proximity Loader (capped to avoid bursting GitHub Pages rate limits)
+  const loadProximityFrames = useCallback((centerFrame: number, radius = 6) => {
+    if (loadingQueue.current.size >= 8) return;
     const start = Math.max(1, centerFrame - radius);
     const end = Math.min(totalFrames, centerFrame + radius);
-    for (let i = start; i <= end; i++) {
+    let started = 0;
+    for (let i = start; i <= end && started < 4; i++) {
       if (!imageCache.current.has(i) && !loadingQueue.current.has(i)) {
         loadSingleFrame(i);
+        started++;
       }
     }
   }, [totalFrames, loadSingleFrame]);
 
-  // Progressive background preloader
+  // Progressive background preloader (gentle batching to avoid HTTP 429 on GitHub Pages)
   useEffect(() => {
     let isCancelled = false;
 
-    loadSingleFrame(1).then((firstImg) => {
+    const preloadRemaining = async () => {
+      const firstImg = await loadSingleFrame(1);
       if (!isCancelled && firstImg) {
         drawFrame(firstImg);
         setIsInitialReady(true);
       }
-    });
 
-    const burstLimit = Math.min(initialBurstCount, totalFrames);
-    for (let i = 2; i <= burstLimit; i++) {
-      loadSingleFrame(i);
-    }
+      const burstLimit = Math.min(initialBurstCount, totalFrames);
+      const initialBatch: Promise<HTMLImageElement | null>[] = [];
+      for (let i = 2; i <= burstLimit; i++) {
+        initialBatch.push(loadSingleFrame(i));
+      }
+      await Promise.allSettled(initialBatch);
 
-    const preloadRemaining = async () => {
       let currentIdx = burstLimit + 1;
       while (currentIdx <= totalFrames && !isCancelled) {
-        const batch: Promise<any>[] = [];
-        const nextTarget = Math.min(totalFrames, currentIdx + batchChunkSize);
-        for (let i = currentIdx; i < nextTarget; i++) {
+        const nextTarget = Math.min(totalFrames, currentIdx + batchChunkSize - 1);
+        const batch: Promise<HTMLImageElement | null>[] = [];
+        for (let i = currentIdx; i <= nextTarget; i++) {
           batch.push(loadSingleFrame(i));
         }
-        await Promise.all(batch);
-        currentIdx = nextTarget;
-        await new Promise(r => setTimeout(r, 45));
+        await Promise.allSettled(batch);
+        currentIdx = nextTarget + 1;
+        await new Promise(r => setTimeout(r, 120));
       }
     };
 
@@ -315,7 +313,7 @@ export default function ScrollVideoEngine({
         const target = 1 + progress * (totalFrames - 1);
         targetFrameRef.current = target;
 
-        loadProximityFrames(Math.round(target), 35);
+        loadProximityFrames(Math.round(target), 6);
 
         if (progress >= 0.99 && onComplete) {
           onComplete();
@@ -412,7 +410,7 @@ export default function ScrollVideoEngine({
       {/* Sticky Viewport Canvas Container */}
       <div
         ref={stickyRef}
-        className="sticky top-0 left-0 w-full h-screen overflow-hidden flex items-center justify-center bg-[#05070a]"
+        className="sticky top-0 left-0 w-full h-[100dvh] min-h-[100svh] overflow-hidden flex items-center justify-center bg-[#05070a]"
       >
         {/* HTML5 High-Performance Canvas */}
         <canvas
@@ -425,33 +423,18 @@ export default function ScrollVideoEngine({
         <div className="absolute inset-0 pointer-events-none bg-gradient-to-t from-[#05070a] via-transparent to-[#05070a]/75 opacity-90" />
         <div className="absolute inset-0 pointer-events-none bg-gradient-to-r from-[#05070a]/70 via-transparent to-[#05070a]/70 opacity-75" />
 
-        {/* Minimal Luxury Top HUD */}
-        <div className="absolute top-6 left-6 right-6 flex items-center justify-between z-30 pointer-events-none">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-full bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center backdrop-blur-md">
-              <Sparkles className="w-4 h-4 text-cyan-400" />
-            </div>
-            <div>
-              <span className="font-extrabold text-sm tracking-wide text-white font-['Alexandria']">
-                عيادة دينتيل
-              </span>
-              <span className="block text-[11px] text-cyan-400 font-medium flex items-center gap-1">
-                <MapPin className="w-3 h-3 text-cyan-400" />
-                باتنة • ممرات صالح نزار
-              </span>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3 bg-slate-900/80 backdrop-blur-xl border border-white/10 px-3.5 py-1.5 rounded-full shadow-lg">
-            <Activity className="w-3.5 h-3.5 text-cyan-400 animate-pulse" />
-            <span className="text-[11px] font-mono text-slate-300">
+        {/* Minimal Luxury Frame Counter HUD (positioned below fixed header to avoid overlap on mobile) */}
+        <div className="absolute top-[72px] sm:top-20 left-4 sm:left-6 flex items-center z-30 pointer-events-none">
+          <div className="flex items-center gap-2 sm:gap-2.5 bg-slate-900/80 backdrop-blur-xl border border-white/10 px-3 py-1 sm:px-3.5 sm:py-1.5 rounded-full shadow-lg">
+            <Activity className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-cyan-400 animate-pulse" />
+            <span className="text-[10px] sm:text-[11px] font-mono text-slate-300">
               {String(displayFrame).padStart(3, '0')} / {totalFrames}
             </span>
           </div>
         </div>
 
         {/* Mid-Video Interactive Floating Narrative Cards with Smooth Fluid Transitions */}
-        <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-20 px-4 sm:px-8 md:px-12 text-center">
+        <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-20 px-4 sm:px-8 md:px-12 pt-14 pb-16 sm:py-0 text-center">
           {overlays.map((overlay) => {
             const style = getCinematicOverlayStyle(overlay);
 
@@ -459,42 +442,42 @@ export default function ScrollVideoEngine({
               <div
                 key={overlay.id}
                 style={style}
-                className="absolute max-w-3xl w-full flex flex-col items-center justify-center px-4"
+                className="absolute max-w-3xl w-full flex flex-col items-center justify-center px-3 sm:px-4"
               >
                 {/* Phase Badge */}
-                <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-semibold tracking-wide glass-badge mb-3 text-cyan-400">
-                  <span className="w-5 h-5 rounded-full bg-cyan-500/20 flex items-center justify-center text-[10px] font-mono font-bold text-cyan-300">
+                <div className="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1 sm:py-1.5 rounded-full text-[10px] sm:text-xs font-semibold tracking-wide glass-badge mb-2.5 sm:mb-3 text-cyan-400 max-w-full">
+                  <span className="w-4 h-4 sm:w-5 sm:h-5 shrink-0 rounded-full bg-cyan-500/20 flex items-center justify-center text-[9px] sm:text-[10px] font-mono font-bold text-cyan-300">
                     {overlay.stepNumber}
                   </span>
-                  <span>{overlay.badge}</span>
+                  <span className="truncate">{overlay.badge}</span>
                 </div>
 
                 {/* Main Heading */}
-                <h1 className="text-2xl sm:text-4xl md:text-5xl font-extrabold text-white tracking-normal leading-tight md:leading-snug mb-3 drop-shadow-xl font-['Alexandria']">
+                <h1 className="text-xl sm:text-4xl md:text-5xl font-extrabold text-white tracking-normal leading-snug mb-2.5 sm:mb-3 drop-shadow-xl font-['Alexandria']">
                   {overlay.title}
                 </h1>
 
                 {/* Emotional Algerian Darja Highlight */}
-                <div className="bg-cyan-950/50 border border-cyan-500/40 backdrop-blur-md px-5 py-3 rounded-2xl mb-4 max-w-xl shadow-2xl">
-                  <p className="text-cyan-300 text-sm sm:text-base md:text-lg font-semibold leading-relaxed drop-shadow">
+                <div className="bg-cyan-950/55 border border-cyan-500/40 backdrop-blur-md px-3.5 py-2.5 sm:px-5 sm:py-3 rounded-xl sm:rounded-2xl mb-3 sm:mb-4 max-w-xl shadow-2xl">
+                  <p className="text-cyan-300 text-xs sm:text-base md:text-lg font-semibold leading-relaxed drop-shadow">
                     {overlay.darjaPhrase}
                   </p>
                 </div>
 
                 {/* Description */}
-                <p className="text-slate-200 text-xs sm:text-sm md:text-base font-normal leading-relaxed max-w-2xl drop-shadow text-balance mb-4">
+                <p className="text-slate-200 text-[11px] sm:text-sm md:text-base font-normal leading-relaxed max-w-2xl drop-shadow text-balance mb-3 sm:mb-4">
                   {overlay.description}
                 </p>
 
                 {/* Feature Pills */}
                 {overlay.features && (
-                  <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 mt-1">
+                  <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-3 mt-0.5 sm:mt-1">
                     {overlay.features.map((feat, fIdx) => (
                       <span
                         key={fIdx}
-                        className="inline-flex items-center gap-1.5 text-xs text-slate-100 bg-slate-900/80 border border-cyan-500/20 px-3.5 py-1 rounded-full backdrop-blur-md shadow-sm"
+                        className="inline-flex items-center gap-1 sm:gap-1.5 text-[10px] sm:text-xs text-slate-100 bg-slate-900/80 border border-cyan-500/20 px-2.5 sm:px-3.5 py-1 rounded-full backdrop-blur-md shadow-sm"
                       >
-                        <CheckCircle2 className="w-3.5 h-3.5 text-cyan-400" />
+                        <CheckCircle2 className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 text-cyan-400" />
                         {feat}
                       </span>
                     ))}
@@ -506,8 +489,8 @@ export default function ScrollVideoEngine({
         </div>
 
         {/* Bottom Interactive Scroll Guide */}
-        <div className="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 pointer-events-none z-30 opacity-80">
-          <span className="text-xs font-medium tracking-wide text-slate-400">
+        <div className="absolute bottom-5 sm:bottom-8 left-0 right-0 px-4 flex flex-col items-center gap-1.5 sm:gap-2 pointer-events-none z-30 opacity-85 text-center">
+          <span className="text-[11px] sm:text-xs font-medium tracking-wide text-slate-300 sm:text-slate-400">
             {currentProgress < 0.92 ? 'مرّر للأسفل لمشاهدة تفاصيل الحالات في باتنة' : 'الانتقال إلى صور قبل وبعد والعيادة'}
           </span>
           <div className="w-5 h-8 border-2 border-slate-500/60 rounded-full flex justify-center p-1">

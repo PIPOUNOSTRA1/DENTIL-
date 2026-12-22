@@ -16,7 +16,7 @@ html, body {
   background-color: #05070a;
   color: #f0f4f8;
   font-family: 'Alexandria', 'Cairo', sans-serif;
-  overflow-x: hidden;
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }

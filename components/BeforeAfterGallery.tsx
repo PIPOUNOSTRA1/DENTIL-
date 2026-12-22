@@ -93,7 +93,7 @@ export default function BeforeAfterGallery() {
       </div>
 
       {/* Case Selector Tabs */}
-      <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 mb-10">
+      <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 mb-7 sm:mb-10">
         {REAL_ALGERIAN_CASES.map((item, idx) => (
           <button
             key={item.id}
@@ -101,9 +101,9 @@ export default function BeforeAfterGallery() {
               setActiveCaseIndex(idx);
               setSliderPos(50);
             }}
-            className={`px-5 sm:px-7 py-3 rounded-full text-xs sm:text-sm font-bold transition-all duration-300 flex items-center gap-2 ${
+            className={`px-3.5 sm:px-7 py-2 sm:py-3 rounded-full text-xs sm:text-sm font-bold transition-all duration-300 flex items-center gap-2 ${
               activeCaseIndex === idx
-                ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-black shadow-lg shadow-cyan-500/30 scale-105 ring-2 ring-cyan-400'
+                ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-black shadow-lg shadow-cyan-500/30 scale-[1.03] sm:scale-105 ring-2 ring-cyan-400'
                 : 'bg-slate-900/90 text-slate-300 hover:text-white border border-slate-800 hover:border-slate-700'
             }`}
           >
@@ -114,7 +114,7 @@ export default function BeforeAfterGallery() {
       </div>
 
       {/* Interactive Visual Comparison Stage */}
-      <div className="bg-slate-950/80 p-6 sm:p-10 rounded-3xl border border-slate-800 relative overflow-hidden shadow-2xl backdrop-blur-xl">
+      <div className="bg-slate-950/80 p-4 sm:p-8 md:p-10 rounded-2xl sm:rounded-3xl border border-slate-800 relative overflow-hidden shadow-2xl backdrop-blur-xl">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
           
           {/* Visual Interactive Image Slider (Before / After) */}
@@ -129,10 +129,10 @@ export default function BeforeAfterGallery() {
               />
 
               {/* After Badge */}
-              <div className="absolute top-4 right-4 z-10 pointer-events-none">
-                <span className="px-3 py-1.5 rounded-full bg-cyan-950/90 border border-cyan-400/60 text-cyan-300 text-xs font-black shadow-lg backdrop-blur-md flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse" />
-                  <span>بعد العلاج (AFTER) ✨</span>
+              <div className="absolute top-2.5 right-2.5 sm:top-4 sm:right-4 z-10 pointer-events-none">
+                <span className="px-2 sm:px-3 py-1 sm:py-1.5 rounded-full bg-cyan-950/90 border border-cyan-400/60 text-cyan-300 text-[10px] sm:text-xs font-black shadow-lg backdrop-blur-md flex items-center gap-1 sm:gap-1.5">
+                  <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-cyan-400 animate-pulse" />
+                  <span>بعد العلاج ✨</span>
                 </span>
               </div>
 
@@ -148,20 +148,20 @@ export default function BeforeAfterGallery() {
                 />
 
                 {/* Before Badge */}
-                <div className="absolute top-4 left-4 z-10">
-                  <span className="px-3 py-1.5 rounded-full bg-amber-950/90 border border-amber-500/60 text-amber-300 text-xs font-black shadow-lg backdrop-blur-md flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-amber-400" />
-                    <span>قبل العلاج (BEFORE)</span>
+                <div className="absolute top-2.5 left-2.5 sm:top-4 sm:left-4 z-10">
+                  <span className="px-2 sm:px-3 py-1 sm:py-1.5 rounded-full bg-amber-950/90 border border-amber-500/60 text-amber-300 text-[10px] sm:text-xs font-black shadow-lg backdrop-blur-md flex items-center gap-1 sm:gap-1.5">
+                    <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-amber-400" />
+                    <span>قبل العلاج</span>
                   </span>
                 </div>
               </div>
 
               {/* Vertical Divider Line with Drag Icon */}
               <div 
-                className="absolute top-0 bottom-0 w-1 bg-white shadow-[0_0_20px_rgba(255,255,255,1)] pointer-events-none z-20 flex items-center justify-center"
+                className="absolute top-0 bottom-0 w-0.5 sm:w-1 bg-white shadow-[0_0_20px_rgba(255,255,255,1)] pointer-events-none z-20 flex items-center justify-center"
                 style={{ left: `${sliderPos}%` }}
               >
-                <div className="w-10 h-10 rounded-full bg-slate-950 border-2 border-cyan-400 text-cyan-400 flex items-center justify-center shadow-2xl -translate-x-1/2 cursor-ew-resize hover:scale-110 transition-transform">
+                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-slate-950 border-2 border-cyan-400 text-cyan-400 flex items-center justify-center shadow-2xl -translate-x-1/2 cursor-ew-resize hover:scale-110 transition-transform">
                   <ArrowLeftRight className="w-4 h-4" />
                 </div>
               </div>
@@ -174,20 +174,20 @@ export default function BeforeAfterGallery() {
                 value={sliderPos}
                 onChange={handleSliderChange}
                 aria-label="المقارنة التفاعلية بين قبل وبعد"
-                className="absolute inset-0 w-full h-full opacity-0 cursor-ew-resize z-30"
+                className="absolute inset-0 w-full h-full opacity-0 cursor-ew-resize z-30 touch-pan-y"
               />
             </div>
 
             {/* Slider Guidance Bar */}
-            <div className="flex items-center justify-between text-xs text-slate-400 mt-3.5 px-2 font-medium">
+            <div className="flex items-center justify-between gap-2 text-[10px] sm:text-xs text-slate-400 mt-3 px-1 sm:px-2 font-medium">
               <span className="flex items-center gap-1 text-cyan-400 font-bold">
-                ◀ اسحب لليسار لرؤية النتيجة (بعد)
+                ◀ اسحب لليسار (بعد)
               </span>
-              <span className="px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 text-[11px]">
+              <span className="hidden sm:inline-block px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 text-[11px]">
                 اسحب الخط للمقارنة
               </span>
               <span className="flex items-center gap-1 text-amber-400 font-bold">
-                اسحب لليمين لرؤية الحالة (قبل) ▶
+                اسحب لليمين (قبل) ▶
               </span>
             </div>
           </div>
